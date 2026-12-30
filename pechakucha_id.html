@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PechaKucha 20×20 — Deteksi Dini Stunting (ID)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      font-size: 14px;
+    }
+    .badge {
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    button {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button:hover { background: #475569; }
+    button.primary { background: #0ea5e9; color: #0f172a; }
+    button.primary:hover { background: #38bdf8; }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px;
+      text-align: center;
+      position: relative;
+    }
+    .slide-num {
+      font-size: 14px;
+      color: #38bdf8;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 48px);
+      max-width: 900px;
+      line-height: 1.2;
+      margin-bottom: 24px;
+    }
+    .visual-box {
+      background: #1e293b;
+      border: 2px dashed #475569;
+      border-radius: 16px;
+      padding: 28px 36px;
+      max-width: 760px;
+      width: 100%;
+      color: #cbd5e1;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+    .visual-label {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    .notes-panel {
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      padding: 16px 32px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      text-align: center;
+    }
+    .notes-panel.hidden { display: none; }
+    .progress-wrap {
+      height: 8px;
+      background: #1e293b;
+      width: 100%;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      width: 0%;
+      transition: width 0.2s linear;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div><span class="badge">PECHAKUCHA 20×20</span> &nbsp; Deteksi Dini Stunting (ID)</div>
+    <div class="controls">
+      <span id="timerText">20s</span>
+      <button id="prevBtn">← Prev</button>
+      <button id="playBtn" class="primary">▶ Mulai</button>
+      <button id="nextBtn">Next →</button>
+      <button id="notesBtn">Naskah (N)</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="slide-num" id="slideNum">SLIDE 1 / 20</div>
+    <h1 id="slideTitle"></h1>
+    <div class="visual-box">
+      <span class="visual-label">Saran Visual Slide</span>
+      <div id="slideVisual"></div>
+    </div>
+  </main>
+
+  <div class="notes-panel" id="notesPanel">
+    <strong>Naskah (20 detik):</strong> <span id="slideScript"></span>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <script>
+    const slides = [
+      { title: "Deteksi Dini Stunting dengan AI", visual: "Foto balita sehat, judul singkat, nama Zikri Zildan, dan logo Universitas Gunadarma.", script: "Selamat pagi/siang Bapak dan Ibu. Saya Zikri Zildan dari Universitas Gunadarma. Hari ini saya akan mempresentasikan penelitian saya tentang klasifikasi status gizi dan deteksi risiko stunting pada balita menggunakan pendekatan Stacking Ensemble dan SMOTE-NC." },
+      { title: "Mengapa Stunting Penting?", visual: "Ilustrasi perbandingan pertumbuhan anak normal vs stunted + angka besar '1.000 Hari Pertama Kehidupan'.", script: "Stunting bukan sekadar masalah tinggi badan, melainkan gangguan pertumbuhan kronis akibat kekurangan gizi sejak dini. Dampaknya bersifat jangka panjang terhadap perkembangan kognitif, kesehatan, dan produktivitas anak di masa depan." },
+      { title: "Masalah di Lapangan", visual: "Foto Posyandu / pengukuran manual (timbangan & meteran) dengan ikon tanda tanya.", script: "Di lapangan, kader Posyandu dan tenaga kesehatan masih sering melakukan pencatatan dan klasifikasi status gizi secara manual. Proses ini memakan waktu, rentan terhadap kesalahan manusia, dan berisiko membuat deteksi dini terlambat." },
+      { title: "Solusi yang Ditawarkan", visual: "Diagram alur: Data Antropometri → Machine Learning → Deteksi Risiko Stunting.", script: "Oleh karena itu, penelitian ini menghadirkan sistem klasifikasi otomatis berbasis Machine Learning. Tujuannya adalah membantu tenaga kesehatan memetakan status gizi balita secara cepat, objektif, dan akurat hanya dari data antropometri dasar." },
+      { title: "Rumusan Masalah & Tujuan", visual: "2 ikon besar: (1) Ketidakseimbangan Data & (2) Akurasi Model.", script: "Ada dua tantangan utama yang kami jawab: bagaimana menangani ketidakseimbangan kelas pada data balita, dan bagaimana menggabungkan dua algoritma kuat—Random Forest dan XGBoost—agar performa prediksinya lebih optimal." },
+      { title: "Dataset Penelitian", visual: "Infografis: 1.000 Data Balita (800 Data Latih, 200 Data Uji) dengan fitur Umur, Jenis Kelamin, Berat, Tinggi Badan.", script: "Kami menggunakan dataset status gizi balita sebanyak 1.000 sampel, yang dibagi menjadi 800 data latih dan 200 data uji. Fitur utamanya meliputi umur dalam bulan, jenis kelamin, berat badan, dan tinggi badan." },
+      { title: "Tiga Indikator Antropometri", visual: "3 kartu ikon: TB/U (Stunting), BB/U (Berat Badan), BB/TB (Wasting).", script: "Klasifikasi dilakukan pada tiga indikator standar WHO: Tinggi Badan menurut Umur untuk mendeteksi stunting, Berat Badan menurut Umur untuk gizi kurang, serta Berat Badan menurut Tinggi Badan untuk mendeteksi wasting." },
+      { title: "Masalah Ketidakseimbangan Kelas", visual: "Grafik batang miring: Normal (638) jauh lebih tinggi dibanding Stunted (86) dan Severely Stunted (76).", script: "Pada data latih, kelas Normal mendominasi hingga 638 data, sedangkan kelas Stunted dan Severely Stunted sangat sedikit. Jika dibiarkan, model akan bias dan gagal mengenali balita yang justru paling membutuhkan penanganan." },
+      { title: "Penanganan dengan SMOTE-NC", visual: "Grafik batang sebelum vs sesudah SMOTE-NC (semua kelas seimbang: 638 : 638 : 638).", script: "Untuk mengatasi ketimpangan ini, kami menerapkan SMOTE-NC pada data latih. Berbeda dengan SMOTE biasa, SMOTE-NC mampu menghasilkan sampel sintetis secara akurat untuk data campuran numerik dan kategorikal seperti jenis kelamin." },
+      { title: "Mengapa Stacking Ensemble?", visual: "Ilustrasi 2 ahli (Random Forest + XGBoost) digabung oleh 1 pengambil keputusan (Meta-Learner).", script: "Alih-alih bergantung pada satu model saja, kami menggunakan Stacking Ensemble. Ide dasarnya adalah menggabungkan kekuatan dua algoritma berbeda agar saling melengkapi dan mengurangi kesalahan prediksi tunggal." },
+      { title: "Arsitektur Model", visual: "Diagram: Base Learners (Random Forest + XGBoost) → Meta-Learner (Logistic Regression) → Prediksi Akhir.", script: "Arsitektur kami terdiri dari Random Forest dan XGBoost sebagai base learners di lapisan pertama. Hasil probabilitas dari kedua model tersebut kemudian dipelajari oleh Logistic Regression sebagai meta-learner untuk menghasilkan keputusan akhir." },
+      { title: "Skenario Pengujian", visual: "Tabel perbandingan: Skenario A (Tanpa SMOTE-NC) vs Skenario B (Dengan SMOTE-NC).", script: "Untuk membuktikan efektivitas metode, kami menguji seluruh model dalam dua skenario: Skenario A tanpa penanganan imbalance, dan Skenario B menggunakan SMOTE-NC, lengkap dengan 5-fold Cross-Validation." },
+      { title: "Metrik Evaluasi", visual: "4 ikon metrik: Accuracy, Precision, Macro F1-Score, ROC-AUC.", script: "Karena data awal tidak seimbang, kami tidak hanya melihat akurasi. Kami memprioritaskan Macro F1-Score dan ROC-AUC untuk memastikan model bekerja adil di seluruh kelas, termasuk kelas minoritas." },
+      { title: "Hasil: Dampak SMOTE-NC", visual: "Grafik perbandingan Macro F1-Score sebelum dan sesudah SMOTE-NC.", script: "Hasil eksperimen menunjukkan bahwa penerapan SMOTE-NC meningkatkan kemampuan model dalam mendeteksi kelas Stunted dan Severely Stunted secara signifikan dibandingkan model yang dilatih tanpa penyeimbangan data." },
+      { title: "Performa Stacking Ensemble", visual: "Grafik perbandingan Random Forest vs XGBoost vs Stacking Ensemble.", script: "Ketika dibandingkan dengan model tunggal, Stacking Ensemble mampu memberikan performa yang lebih stabil dan konsisten di berbagai indikator status gizi, membuktikan bahwa kombinasi dua model menghasilkan keputusan yang lebih tangguh." },
+      { title: "Fitur Paling Berpengaruh", visual: "Grafik Feature Importance (Tinggi Badan, Umur, Berat Badan, Jenis Kelamin).", script: "Analisis feature importance menunjukkan bahwa tinggi badan dan umur merupakan faktor paling dominan dalam menentukan risiko stunting, yang sejalan dengan standar medis antropometri WHO." },
+      { title: "Implementasi Sistem Web", visual: "Screenshot antarmuka aplikasi web (app.py) — form input data balita & hasil prediksi.", script: "Model terbaik tidak hanya berhenti di atas kertas. Kami mengimplementasikannya ke dalam aplikasi web interaktif sehingga kader Posyandu atau orang tua dapat memasukkan data balita dan langsung melihat hasil deteksi risikonya." },
+      { title: "Manfaat & Dampak Nyata", visual: "Foto ibu, balita, dan tenaga kesehatan tersenyum dengan ikon centang hijau.", script: "Dengan sistem ini, proses skrining status gizi menjadi jauh lebih cepat dan terstandarisasi. Tenaga kesehatan dapat segera memprioritaskan intervensi gizi bagi balita yang terdeteksi berisiko tinggi." },
+      { title: "Kesimpulan & Pengembangan", visual: "3 poin singkat: (1) SMOTE-NC Efektif, (2) Stacking Tangguh, (3) Siap Pakai.", script: "Kesimpulannya, kombinasi Stacking Ensemble dan SMOTE-NC efektif untuk klasifikasi status gizi dan deteksi dini stunting. Ke depannya, sistem ini dapat dikembangkan dengan menambahkan data riwayat asupan gizi dan imunisasi." },
+      { title: "Terima Kasih", visual: "Tulisan besar 'Terima Kasih' + kontak / QR Code aplikasi.", script: "Demikian presentasi dari saya. Semoga penelitian ini dapat berkontribusi nyata dalam upaya pencegahan stunting di Indonesia. Terima kasih atas perhatian Bapak dan Ibu, saya siap menerima pertanyaan." }
+    ];
+
+    let idx = 0, sec = 20, running = false, timer = null;
+    const slideNum = document.getElementById('slideNum');
+    const slideTitle = document.getElementById('slideTitle');
+    const slideVisual = document.getElementById('slideVisual');
+    const slideScript = document.getElementById('slideScript');
+    const timerText = document.getElementById('timerText');
+    const progressBar = document.getElementById('progressBar');
+    const playBtn = document.getElementById('playBtn');
+    const notesPanel = document.getElementById('notesPanel');
+
+    function render() {
+      const s = slides[idx];
+      slideNum.textContent = `SLIDE ${idx + 1} / ${slides.length}`;
+      slideTitle.textContent = s.title;
+      slideVisual.textContent = s.visual;
+      slideScript.textContent = s.script;
+      timerText.textContent = `${sec}s`;
+      progressBar.style.width = `${((20 - sec) / 20) * 100}%`;
+    }
+
+    function nextSlide() {
+      if (idx < slides.length - 1) { idx++; sec = 20; render(); }
+      else { togglePlay(false); }
+    }
+
+    function prevSlide() {
+      if (idx > 0) { idx--; sec = 20; render(); }
+    }
+
+    function togglePlay(force) {
+      running = force !== undefined ? force : !running;
+      playBtn.textContent = running ? '⏸ Jeda' : '▶ Mulai';
+      clearInterval(timer);
+      if (running) {
+        timer = setInterval(() => {
+          sec--;
+          if (sec <= 0) nextSlide();
+          else render();
+        }, 1000);
+      }
+    }
+
+    document.getElementById('nextBtn').onclick = nextSlide;
+    document.getElementById('prevBtn').onclick = prevSlide;
+    playBtn.onclick = () => togglePlay();
+    document.getElementById('notesBtn').onclick = () => notesPanel.classList.toggle('hidden');
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      if (e.code === 'ArrowRight') nextSlide();
+      if (e.code === 'ArrowLeft') prevSlide();
+      if (e.key.toLowerCase() === 'n') notesPanel.classList.toggle('hidden');
+    });
+
+    render();
+  </script>
+</body>
+</html>

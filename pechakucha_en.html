@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PechaKucha 20×20 — Early Stunting Detection (EN)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      font-size: 14px;
+    }
+    .badge {
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    button {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button:hover { background: #475569; }
+    button.primary { background: #0ea5e9; color: #0f172a; }
+    button.primary:hover { background: #38bdf8; }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 40px;
+      text-align: center;
+      position: relative;
+    }
+    .slide-num {
+      font-size: 14px;
+      color: #38bdf8;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 48px);
+      max-width: 900px;
+      line-height: 1.2;
+      margin-bottom: 24px;
+    }
+    .visual-box {
+      background: #1e293b;
+      border: 2px dashed #475569;
+      border-radius: 16px;
+      padding: 28px 36px;
+      max-width: 760px;
+      width: 100%;
+      color: #cbd5e1;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+    .visual-label {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    .notes-panel {
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      padding: 16px 32px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      text-align: center;
+    }
+    .notes-panel.hidden { display: none; }
+    .progress-wrap {
+      height: 8px;
+      background: #1e293b;
+      width: 100%;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      width: 0%;
+      transition: width 0.2s linear;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div><span class="badge">PECHAKUCHA 20×20</span> &nbsp; Early Stunting Detection (EN)</div>
+    <div class="controls">
+      <span id="timerText">20s</span>
+      <button id="prevBtn">← Prev</button>
+      <button id="playBtn" class="primary">▶ Start</button>
+      <button id="nextBtn">Next →</button>
+      <button id="notesBtn">Script (N)</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="slide-num" id="slideNum">SLIDE 1 / 20</div>
+    <h1 id="slideTitle"></h1>
+    <div class="visual-box">
+      <span class="visual-label">Suggested Slide Visual</span>
+      <div id="slideVisual"></div>
+    </div>
+  </main>
+
+  <div class="notes-panel" id="notesPanel">
+    <strong>Script (20 seconds):</strong> <span id="slideScript"></span>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <script>
+    const slides = [
+      { title: "AI-Driven Early Stunting Detection", visual: "Photo of a healthy toddler, short title, presenter Zikri Zildan, and Gunadarma University logo.", script: "Good morning/afternoon, everyone. I am Zikri Zildan from Gunadarma University. Today, I will present my research on nutritional status classification and stunting risk detection in toddlers using a Stacking Ensemble approach with SMOTE-NC." },
+      { title: "Why Stunting Matters", visual: "Visual comparison of normal vs. stunted child growth + bold highlight 'First 1,000 Days of Life'.", script: "Stunting is not merely a height issue; it is a chronic growth impairment caused by early-life malnutrition. Its impact is long-term, affecting a child's cognitive development, overall health, and future productivity." },
+      { title: "The Real-World Problem", visual: "Photo of a local health post (Posyandu) with manual scales and height boards + question mark icon.", script: "In the field, community health workers still rely heavily on manual recording and nutritional classification. This process is time-consuming, prone to human error, and risks delaying critical early interventions." },
+      { title: "Proposed Solution", visual: "Simple flow diagram: Anthropometric Data → Machine Learning → Stunting Risk Detection.", script: "To address this, my research introduces an automated classification system powered by Machine Learning. The goal is to help health workers assess toddler nutritional status quickly, objectively, and accurately using basic anthropometric data." },
+      { title: "Problem Statement & Objectives", visual: "2 large icons: (1) Data Imbalance & (2) Model Accuracy.", script: "We tackle two core challenges: first, how to handle severe class imbalance in toddler health data; and second, how to combine two strong algorithms—Random Forest and XGBoost—to achieve optimal predictive performance." },
+      { title: "Research Dataset", visual: "Infographic: 1,000 Toddler Records (800 Training, 200 Testing) with Age, Gender, Weight, and Height.", script: "We utilized a nutritional status dataset containing 1,000 toddler records, split into 800 training samples and 200 testing samples. The key input features are age in months, gender, weight, and height." },
+      { title: "Three Anthropometric Indicators", visual: "3 icon cards: Height-for-Age (Stunting), Weight-for-Age (Underweight), Weight-for-Height (Wasting).", script: "Classification is performed across three WHO standard indicators: Height-for-Age to detect stunting, Weight-for-Age to identify underweight toddlers, and Weight-for-Height to detect acute malnutrition or wasting." },
+      { title: "The Class Imbalance Challenge", visual: "Skewed bar chart: Normal (638) towering over Stunted (86) and Severely Stunted (76).", script: "In our training data, the Normal class dominates with 638 samples, while Stunted and Severely Stunted cases are much fewer. Left untreated, models become biased and fail to recognize the children who need help the most." },
+      { title: "Handling Imbalance with SMOTE-NC", visual: "Before vs. After SMOTE-NC bar chart (balanced classes: 638 : 638 : 638).", script: "To solve this imbalance, we applied SMOTE-NC to the training set. Unlike standard SMOTE, SMOTE-NC accurately generates synthetic samples for mixed datasets containing both numerical measurements and categorical features like gender." },
+      { title: "Why Stacking Ensemble?", visual: "Illustration of 2 experts (Random Forest + XGBoost) reporting to 1 decision-maker (Meta-Learner).", script: "Instead of relying on a single algorithm, we implemented a Stacking Ensemble. The core idea is to combine the strengths of two distinct models so they complement each other and reduce individual prediction errors." },
+      { title: "Model Architecture", visual: "Architecture diagram: Base Learners (Random Forest + XGBoost) → Meta-Learner (Logistic Regression) → Final Prediction.", script: "Our architecture uses Random Forest and XGBoost as base learners in the first layer. Their predicted probabilities are then fed into a Logistic Regression meta-learner to produce the final, refined classification." },
+      { title: "Experimental Scenarios", visual: "Clean comparison table: Scenario A (Without SMOTE-NC) vs. Scenario B (With SMOTE-NC).", script: "To validate our approach, we evaluated all models under two scenarios: Scenario A without imbalance handling, and Scenario B with SMOTE-NC, backed by 5-fold Cross-Validation to ensure reliability." },
+      { title: "Evaluation Metrics", visual: "4 metric icons: Accuracy, Precision, Macro F1-Score, ROC-AUC.", script: "Because the original data is imbalanced, accuracy alone is not enough. We prioritized Macro F1-Score and ROC-AUC to ensure the model performs fairly across all classes, especially the minority risk groups." },
+      { title: "Results: Impact of SMOTE-NC", visual: "Bar chart comparing Macro F1-Score before and after applying SMOTE-NC.", script: "Our experimental results show that applying SMOTE-NC significantly boosts the model's ability to detect Stunted and Severely Stunted cases compared to models trained on raw, imbalanced data." },
+      { title: "Stacking Ensemble Performance", visual: "Performance comparison chart: Random Forest vs. XGBoost vs. Stacking Ensemble.", script: "When compared against standalone models, the Stacking Ensemble delivers more stable and consistent results across nutritional indicators, proving that combining both algorithms yields a more robust decision boundary." },
+      { title: "Most Influential Features", visual: "Feature Importance chart (Height, Age, Weight, Gender).", script: "Feature importance analysis reveals that height and age are the most dominant factors in determining stunting risk, which aligns closely with established WHO anthropometric medical standards." },
+      { title: "Web System Implementation", visual: "Screenshot of the web application (app.py) showing the toddler input form and prediction output.", script: "The best-performing model does not stay on paper. We deployed it into an interactive web application, allowing health workers or parents to input toddler data and receive instant risk assessments." },
+      { title: "Real-World Impact", visual: "Photo of a mother, toddler, and smiling health worker with a green checkmark icon.", script: "With this system, nutritional screening becomes faster and more standardized. Health workers can immediately prioritize nutritional interventions for toddlers identified as high-risk." },
+      { title: "Conclusion & Future Work", visual: "3 short bullet points: (1) SMOTE-NC Works, (2) Robust Stacking, (3) Ready to Use.", script: "In conclusion, combining Stacking Ensemble with SMOTE-NC is effective for nutritional classification and early stunting detection. In the future, this system can be expanded by integrating dietary history and immunization records." },
+      { title: "Thank You", visual: "Bold 'Thank You' + contact info or QR code to the app/repository.", script: "That concludes my presentation. I hope this research can make a meaningful contribution to stunting prevention efforts. Thank you for your attention, and I welcome any questions." }
+    ];
+
+    let idx = 0, sec = 20, running = false, timer = null;
+    const slideNum = document.getElementById('slideNum');
+    const slideTitle = document.getElementById('slideTitle');
+    const slideVisual = document.getElementById('slideVisual');
+    const slideScript = document.getElementById('slideScript');
+    const timerText = document.getElementById('timerText');
+    const progressBar = document.getElementById('progressBar');
+    const playBtn = document.getElementById('playBtn');
+    const notesPanel = document.getElementById('notesPanel');
+
+    function render() {
+      const s = slides[idx];
+      slideNum.textContent = `SLIDE ${idx + 1} / ${slides.length}`;
+      slideTitle.textContent = s.title;
+      slideVisual.textContent = s.visual;
+      slideScript.textContent = s.script;
+      timerText.textContent = `${sec}s`;
+      progressBar.style.width = `${((20 - sec) / 20) * 100}%`;
+    }
+
+    function nextSlide() {
+      if (idx < slides.length - 1) { idx++; sec = 20; render(); }
+      else { togglePlay(false); }
+    }
+
+    function prevSlide() {
+      if (idx > 0) { idx--; sec = 20; render(); }
+    }
+
+    function togglePlay(force) {
+      running = force !== undefined ? force : !running;
+      playBtn.textContent = running ? '⏸ Pause' : '▶ Start';
+      clearInterval(timer);
+      if (running) {
+        timer = setInterval(() => {
+          sec--;
+          if (sec <= 0) nextSlide();
+          else render();
+        }, 1000);
+      }
+    }
+
+    document.getElementById('nextBtn').onclick = nextSlide;
+    document.getElementById('prevBtn').onclick = prevSlide;
+    playBtn.onclick = () => togglePlay();
+    document.getElementById('notesBtn').onclick = () => notesPanel.classList.toggle('hidden');
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      if (e.code === 'ArrowRight') nextSlide();
+      if (e.code === 'ArrowLeft') prevSlide();
+      if (e.key.toLowerCase() === 'n') notesPanel.classList.toggle('hidden');
+    });
+
+    render();
+  </script>
+</body>
+</html>

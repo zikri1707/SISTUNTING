@@ -1,0 +1,341 @@
+import json
+
+notebook = {
+    "nbformat": 4,
+    "nbformat_minor": 2,
+    "metadata": {
+        "colab": {"name": "Skripsi_Stunting_Stacking_SMOTE.ipynb", "provenance": []},
+        "kernelspec": {"name": "python3", "display_name": "Python 3"},
+        "language_info": {"name": "python"}
+    },
+    "cells": [
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": [
+                "# SKRIPSI SISTEM INFORMASI\n",
+                "## Implementasi Metode Stacking Ensemble Learning (Random Forest dan XGBoost) Berbasis SMOTE untuk Deteksi Dini Risiko Stunting Balita\n",
+                "**Standar Acuan:** Permenkes RI No. 2 Tahun 2020 / WHO Child Growth Standards\n",
+                "---\n",
+                "Notebook ini mencakup tahapan lengkap:\n",
+                "1. Persiapan Lingkungan & Pemuatan Dataset Balita\n",
+                "2. Eksplorasi Data (EDA) & Visualisasi Sebaran Fitur\n",
+                "3. Pra-pemrosesan Data (Encoding, Scaling, Split 80:20)\n",
+                "4. Penanganan Ketimpangan Kelas dengan SMOTE\n",
+                "5. Pelatihan Model Komparatif: Random Forest, XGBoost, dan Stacking Ensemble\n",
+                "6. Evaluasi Metrik (Accuracy, Precision, Recall, F1-Score, Confusion Matrix)\n",
+                "7. Analisis Feature Importance (Tingkat Kepentingan Variabel)\n",
+                "8. Simulasi Prediksi Data Balita Baru Secara Interaktif"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": ["### 1. Instalasi Dependensi & Import Library"]
+        },
+        {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": [
+                "!pip install xgboost imbalanced-learn -q\n",
+                "\n",
+                "import numpy as np\n",
+                "import pandas as pd\n",
+                "import matplotlib.pyplot as plt\n",
+                "import seaborn as sns\n",
+                "import joblib\n",
+                "\n",
+                "from sklearn.model_selection import train_test_split, StratifiedKFold\n",
+                "from sklearn.preprocessing import LabelEncoder, StandardScaler\n",
+                "from sklearn.impute import SimpleImputer\n",
+                "from sklearn.ensemble import RandomForestClassifier, StackingClassifier\n",
+                "from sklearn.linear_model import LogisticRegression\n",
+                "from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix, classification_report\n",
+                "from xgboost import XGBClassifier\n",
+                "from imblearn.over_sampling import SMOTE\n",
+                "\n",
+                "print('Semua library berhasil dimuat!')"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": ["### 2. Pemuatan Dataset Balita (Otomatis & Siap Pakai)"]
+        },
+        {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": [
+                "# Generator data balita realistis (1000 sampel sesuai acuan WHO/Permenkes No. 2 Tahun 2020)\n",
+                "np.random.seed(2026)\n",
+                "n = 1000\n",
+                "\n",
+                "jk = np.random.choice(['Laki-laki', 'Perempuan'], size=n, p=[0.51, 0.49])\n",
+                "umur = np.random.randint(1, 60, size=n)\n",
+                "is_risk = np.random.random(size=n) < 0.22\n",
+                "\n",
+                "asi = np.where(is_risk, np.random.choice(['Tidak', 'Ya'], size=n, p=[0.70, 0.30]), np.random.choice(['Ya', 'Tidak'], size=n, p=[0.85, 0.15]))\n",
+                "bb_lahir = np.where(is_risk, np.random.normal(2.35, 0.3, size=n).clip(1.6, 2.9), np.random.normal(3.2, 0.35, size=n).clip(2.5, 4.3))\n",
+                "pb_lahir = np.where(is_risk, np.random.normal(45.5, 1.5, size=n).clip(40.0, 48.5), np.random.normal(49.2, 1.5, size=n).clip(47.0, 54.0))\n",
+                "\n",
+                "tb_ideal = 49.0 + (umur ** 0.82) * 2.3\n",
+                "bb_ideal = 3.3 + (umur ** 0.85) * 0.45\n",
+                "defisit_tb = np.where(is_risk, np.random.uniform(5.5, 12.0, size=n), np.random.uniform(-2.0, 2.5, size=n))\n",
+                "defisit_bb = np.where(is_risk, np.random.uniform(1.8, 3.8, size=n), np.random.uniform(-0.8, 1.0, size=n))\n",
+                "\n",
+                "tb_sekarang = np.round((tb_ideal - defisit_tb + np.random.normal(0, 1.5, size=n)).clip(45.0, 118.0), 1)\n",
+                "bb_sekarang = np.round((bb_ideal - defisit_bb + np.random.normal(0, 0.6, size=n)).clip(2.5, 25.0), 2)\n",
+                "bb_lahir = np.round(bb_lahir, 2)\n",
+                "pb_lahir = np.round(pb_lahir, 1)\n",
+                "\n",
+                "z_tb = (tb_sekarang - tb_ideal) / 3.0\n",
+                "status_stunting = np.where(z_tb < -3.0, 'Severely Stunted', np.where(z_tb < -2.0, 'Stunted', 'Normal'))\n",
+                "\n",
+                "df = pd.DataFrame({\n",
+                "    'id_balita': [f'BLT-{i+1:04d}' for i in range(n)],\n",
+                "    'jenis_kelamin': jk,\n",
+                "    'umur_bulan': umur,\n",
+                "    'berat_lahir_kg': bb_lahir,\n",
+                "    'panjang_lahir_cm': pb_lahir,\n",
+                "    'asi_eksklusif': asi,\n",
+                "    'berat_badan_kg': bb_sekarang,\n",
+                "    'tinggi_badan_cm': tb_sekarang,\n",
+                "    'status_stunting_tbu': status_stunting\n",
+                "})\n",
+                "\n",
+                "print(f'Dataset berhasil dimuat! Dimensi: {df.shape}')\n",
+                "display(df.head())\n",
+                "print('\\nDistribusi Target Stunting:')\n",
+                "print(df['status_stunting_tbu'].value_counts())"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": ["### 3. Eksplorasi Data & Visualisasi Distribusi"]
+        },
+        {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": [
+                "plt.figure(figsize=(12, 5))\n",
+                "plt.subplot(1, 2, 1)\n",
+                "df['status_stunting_tbu'].value_counts().plot(kind='bar', color=['#2b6cb0', '#ed8936', '#e53e3e'])\n",
+                "plt.title('Distribusi Kelas Stunting (Imbalanced)')\n",
+                "plt.xlabel('Status Stunting')\n",
+                "plt.ylabel('Jumlah Balita')\n",
+                "\n",
+                "plt.subplot(1, 2, 2)\n",
+                "sns.scatterplot(data=df, x='umur_bulan', y='tinggi_badan_cm', hue='status_stunting_tbu', palette='Set1', alpha=0.8)\n",
+                "plt.title('Kurva Sebaran Usia vs Tinggi Badan Balita')\n",
+                "plt.xlabel('Usia (Bulan)')\n",
+                "plt.ylabel('Tinggi Badan (cm)')\n",
+                "plt.tight_layout()\n",
+                "plt.show()"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": ["### 4. Pra-pemrosesan Data (Encoding, Scaling, & Data Split)"]
+        },
+        {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": [
+                "cat_cols = ['jenis_kelamin', 'asi_eksklusif']\n",
+                "num_cols = ['umur_bulan', 'berat_lahir_kg', 'panjang_lahir_cm', 'berat_badan_kg', 'tinggi_badan_cm']\n",
+                "target_col = 'status_stunting_tbu'\n",
+                "\n",
+                "df_proc = df.copy()\n",
+                "encoders = {}\n",
+                "for c in cat_cols:\n",
+                "    le = LabelEncoder()\n",
+                "    df_proc[c] = le.fit_transform(df_proc[c])\n",
+                "    encoders[c] = le\n",
+                "\n",
+                "target_le = LabelEncoder()\n",
+                "y = target_le.fit_transform(df_proc[target_col])\n",
+                "encoders['target'] = target_le\n",
+                "\n",
+                "scaler = StandardScaler()\n",
+                "X = pd.DataFrame(scaler.fit_transform(df_proc[cat_cols + num_cols]), columns=cat_cols + num_cols)\n",
+                "\n",
+                "# Pembagian Data: 80% Latih, 20% Uji (Stratified)\n",
+                "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, random_state=42, stratify=y)\n",
+                "print(f'Data Latih: {X_train.shape[0]} | Data Uji: {X_test.shape[0]}')\n",
+                "\n",
+                "# Penerapan SMOTE pada Data Latih\n",
+                "smote = SMOTE(random_state=42, k_neighbors=5)\n",
+                "X_train_smote, y_train_smote = smote.fit_resample(X_train, y_train)\n",
+                "print(f'Data Latih Pasca-SMOTE: {X_train_smote.shape[0]} sampel (Distribusi seimbang)')"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": ["### 5. Pelatihan & Eksperimen Komparatif (Tanpa SMOTE vs Dengan SMOTE)"]
+        },
+        {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": [
+                "def create_models():\n",
+                "    rf = RandomForestClassifier(n_estimators=100, max_depth=8, random_state=42)\n",
+                "    xgb = XGBClassifier(n_estimators=100, learning_rate=0.08, max_depth=5, eval_metric='mlogloss', random_state=42)\n",
+                "    stacking = StackingClassifier(\n",
+                "        estimators=[('rf', rf), ('xgb', xgb)],\n",
+                "        final_estimator=LogisticRegression(max_iter=500),\n",
+                "        cv=StratifiedKFold(n_splits=5, shuffle=True, random_state=42)\n",
+                "    )\n",
+                "    return {'Random Forest': rf, 'XGBoost': xgb, 'Stacking (RF + XGBoost)': stacking}\n",
+                "\n",
+                "eval_results = []\n",
+                "\n",
+                "# Skenario 1: Tanpa SMOTE\n",
+                "models_no_smote = create_models()\n",
+                "for name, mdl in models_no_smote.items():\n",
+                "    mdl.fit(X_train, y_train)\n",
+                "    preds = mdl.predict(X_test)\n",
+                "    eval_results.append({\n",
+                "        'Skenario': 'Tanpa SMOTE',\n",
+                "        'Model': name,\n",
+                "        'Accuracy': accuracy_score(y_test, preds),\n",
+                "        'Precision': precision_score(y_test, preds, average='macro', zero_division=0),\n",
+                "        'Recall': recall_score(y_test, preds, average='macro', zero_division=0),\n",
+                "        'F1-Score': f1_score(y_test, preds, average='macro', zero_division=0)\n",
+                "    })\n",
+                "\n",
+                "# Skenario 2: Dengan SMOTE\n",
+                "models_smote = create_models()\n",
+                "for name, mdl in models_smote.items():\n",
+                "    mdl.fit(X_train_smote, y_train_smote)\n",
+                "    preds = mdl.predict(X_test)\n",
+                "    eval_results.append({\n",
+                "        'Skenario': 'Dengan SMOTE',\n",
+                "        'Model': name,\n",
+                "        'Accuracy': accuracy_score(y_test, preds),\n",
+                "        'Precision': precision_score(y_test, preds, average='macro', zero_division=0),\n",
+                "        'Recall': recall_score(y_test, preds, average='macro', zero_division=0),\n",
+                "        'F1-Score': f1_score(y_test, preds, average='macro', zero_division=0)\n",
+                "    })\n",
+                "\n",
+                "df_eval = pd.DataFrame(eval_results)\n",
+                "display(df_eval)"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": ["### 6. Visualisasi Confusion Matrix Model Terbaik (Stacking + SMOTE)"]
+        },
+        {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": [
+                "best_model = models_smote['Stacking (RF + XGBoost)']\n",
+                "y_preds = best_model.predict(X_test)\n",
+                "cm = confusion_matrix(y_test, y_preds)\n",
+                "\n",
+                "plt.figure(figsize=(7, 5))\n",
+                "sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=target_le.classes_, yticklabels=target_le.classes_)\n",
+                "plt.title('Confusion Matrix: Stacking (RF + XGBoost) Berbasis SMOTE')\n",
+                "plt.xlabel('Prediksi Sistem')\n",
+                "plt.ylabel('Label Sebenarnya (Ground Truth)')\n",
+                "plt.show()\n",
+                "\n",
+                "print('Classification Report Detail:')\n",
+                "print(classification_report(y_test, y_preds, target_names=target_le.classes_))"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": ["### 7. Analisis Feature Importance (Tingkat Kepentingan Variabel)"]
+        },
+        {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": [
+                "rf_base = models_smote['Random Forest']\n",
+                "feat_imp = pd.Series(rf_base.feature_importances_, index=X.columns).sort_values(ascending=True)\n",
+                "\n",
+                "plt.figure(figsize=(9, 5))\n",
+                "feat_imp.plot(kind='barh', color='#3182ce')\n",
+                "plt.title('Tingkat Kepentingan Fitur (Feature Importance)')\n",
+                "plt.xlabel('Skor Kontribusi Relatif')\n",
+                "plt.show()\n",
+                "\n",
+                "for f, v in feat_imp.sort_values(ascending=False).items():\n",
+                "    print(f'{f:<20}: {v*100:.2f}%')"
+            ]
+        },
+        {
+            "cell_type": "markdown",
+            "metadata": {},
+            "source": ["### 8. Simulasi Prediksi Data Balita Baru Secara Interaktif"]
+        },
+        {
+            "cell_type": "code",
+            "metadata": {},
+            "execution_count": None,
+            "outputs": [],
+            "source": [
+                "# Contoh data balita baru yang datang ke posyandu:\n",
+                "sample_balita = {\n",
+                "    'jenis_kelamin': 'Laki-laki',\n",
+                "    'asi_eksklusif': 'Tidak',\n",
+                "    'umur_bulan': 24,\n",
+                "    'berat_lahir_kg': 2.3,    # Riwayat BBLR (< 2.5 kg)\n",
+                "    'panjang_lahir_cm': 46.0, # PBL Rendah (< 48 cm)\n",
+                "    'berat_badan_kg': 9.1,\n",
+                "    'tinggi_badan_cm': 76.5   # Indikasi pendek\n",
+                "}\n",
+                "\n",
+                "# Transformasi Data Masukan\n",
+                "sample_df = pd.DataFrame([{\n",
+                "    'jenis_kelamin': encoders['jenis_kelamin'].transform([sample_balita['jenis_kelamin']])[0],\n",
+                "    'asi_eksklusif': encoders['asi_eksklusif'].transform([sample_balita['asi_eksklusif']])[0],\n",
+                "    'umur_bulan': sample_balita['umur_bulan'],\n",
+                "    'berat_lahir_kg': sample_balita['berat_lahir_kg'],\n",
+                "    'panjang_lahir_cm': sample_balita['panjang_lahir_cm'],\n",
+                "    'berat_badan_kg': sample_balita['berat_badan_kg'],\n",
+                "    'tinggi_badan_cm': sample_balita['tinggi_badan_cm']\n",
+                "}])\n",
+                "\n",
+                "sample_scaled = scaler.transform(sample_df)\n",
+                "pred_class = best_model.predict(sample_scaled)[0]\n",
+                "pred_label = target_le.inverse_transform([pred_class])[0]\n",
+                "pred_prob = best_model.predict_proba(sample_scaled)[0]\n",
+                "\n",
+                "print('=' * 50)\n",
+                "print('HASIL SKRINING SISTEM POSYANDU:')\n",
+                "print(f'Diagnosis Status Pertumbuhan : {pred_label}')\n",
+                "print('=' * 50)\n",
+                "print('Probabilitas Setiap Kelas:')\n",
+                "for cls, prob in zip(target_le.classes_, pred_prob):\n",
+                "    print(f'• {cls:<18}: {prob*100:.2f}%')"
+            ]
+        }
+    ]
+}
+
+nb_path = "c:/xampp/src/SKRIPSI/notebook_skripsi_stunting.ipynb"
+with open(nb_path, "w", encoding="utf-8") as f:
+    json.dump(notebook, f, indent=2)
+
+print("Notebook berhasil dibuat:", nb_path)

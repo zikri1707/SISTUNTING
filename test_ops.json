@@ -1,0 +1,1 @@
+[{"op": "append", "text": "Before Table"}, {"op": "insert-table", "table_data": [["Col A", "Col B"], ["Val 1", "Val 2"]], "table_header_bold": true}, {"op": "append", "text": "After Table"}]

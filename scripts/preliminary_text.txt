@@ -1,0 +1,199 @@
+UNIVERSITAS GUNADARMA
+FAKULTAS ILMU KOMPUTER & TEKNOLOGI INFORMASI
+
+KLASIFIKASI STATUS GIZI DAN DETEKSI RISIKO STUNTING PADA BALITA MENGGUNAKAN STACKING ENSEMBLE (RANDOM FOREST DAN XGBOOST) DENGAN PENANGANAN SMOTE-NC
+
+SKRIPSI
+Diajukan Guna Melengkapi Sebagian Syarat
+Dalam Mencapai Gelar Sarjana Strata Satu (S1)
+
+Disusun Oleh :
+Nama       : Zikri Zildan
+NPM        : 10121001
+Jurusan    : Sistem Informasi
+Pembimbing : Dr. Kemal Ade Sekarwati, SKom., MMSI.
+
+JAKARTA
+2026
+
+================================================================================
+
+PERNYATAAN ORIGINALITAS DAN PUBLIKASI
+
+Saya yang bertanda tangan di bawah ini,
+Nama           : Zikri Zildan
+NPM            : 10121001
+Judul Skripsi  : Klasifikasi Status Gizi dan Deteksi Risiko Stunting pada Balita Menggunakan Stacking Ensemble (Random Forest dan XGBoost) dengan Penanganan SMOTE-NC
+Tanggal Sidang : 15 November 2026
+Tanggal Lulus  : 15 November 2026
+
+Menyatakan bahwa tulisan ini merupakan hasil karya saya sendiri dan dapat dipublikasikan sepenuhnya oleh Universitas Gunadarma. Segala kutipan dalam bentuk apa pun telah mengikuti kaidah dan etika penulisan ilmiah yang berlaku. Mengenai isi dan tulisan merupakan tanggung jawab penulis, bukan Universitas Gunadarma.
+
+Demi integritas dan pengembangan ilmu pengetahuan, saya menyetujui untuk memberikan Hak Bebas Royalti Non-Eksklusif (Non-exclusive Royalty-Free Right) kepada Universitas Gunadarma atas karya ilmiah saya ini beserta perangkat yang ada (jika diperlukan). Dengan Hak Bebas Royalti Non-Eksklusif ini, Universitas Gunadarma berhak menyimpan, mengalihmedia/formatkan, mengelola dalam bentuk pangkalan data (database), merawat, dan mempublikasikan skripsi saya selama tetap mencantumkan nama saya sebagai penulis/pencipta dan sebagai pemilik Hak Cipta.
+
+Demikian pernyataan ini dibuat dengan sebenarnya dan dengan penuh kesadaran.
+
+Depok, 15 November 2026
+
+[Meterai Rp10.000]
+
+( Zikri Zildan )
+
+================================================================================
+
+LEMBAR PENGESAHAN
+
+Judul Skripsi  : Klasifikasi Status Gizi dan Deteksi Risiko Stunting pada Balita Menggunakan Stacking Ensemble (Random Forest dan XGBoost) dengan Penanganan SMOTE-NC
+Nama           : Zikri Zildan
+NPM            : 10121001
+Jurusan        : Sistem Informasi
+Fakultas       : Ilmu Komputer dan Teknologi Informasi
+
+KOMISI PEMBIMBING
+1. Dr. Kemal Ade Sekarwati, SKom., MMSI. (Ketua / Pembimbing) [Paraf Pembimbing Terlampir]
+2. Dr. Lintang Yuniar Banowosari, SKom., MSc. (Anggota)
+3. Dr. Pipit Dewi Arnesia, SKom., MMSI. (Anggota)
+Tanggal Sidang : 15 November 2026
+
+PANITIA UJIAN
+1. Prof. Dr. E. S. Margianti, SE., MM. (Ketua)
+2. Prof. Dr. Rer. Nat. Achmad Benny Mutiara, SSi., SKom. (Sekretaris)
+3. Dr. Kemal Ade Sekarwati, SKom., MMSI. (Anggota)
+4. Dr. Lintang Yuniar Banowosari, SKom., MSc. (Anggota)
+5. Dr. Pipit Dewi Arnesia, SKom., MMSI. (Anggota)
+Tanggal Lulus : 15 November 2026
+
+Menyetujui:
+Pembimbing Skripsi
+(Dr. Kemal Ade Sekarwati, SKom., MMSI.)
+
+Mengetahui:
+Kepala Bidang Sidang Ujian Skripsi
+[Stempel Resmi Universitas Gunadarma Terlampir]
+(Dr. Edi Sukirman, SSi., MM.)
+
+================================================================================
+
+ABSTRAK
+
+Zikri Zildan. 10121001
+KLASIFIKASI STATUS GIZI DAN DETEKSI RISIKO STUNTING PADA BALITA MENGGUNAKAN STACKING ENSEMBLE (RANDOM FOREST DAN XGBOOST) DENGAN PENANGANAN SMOTE-NC
+Skripsi. Jurusan Sistem Informasi, Fakultas Ilmu Komputer dan Teknologi Informasi, Universitas Gunadarma, 2026.
+Kata Kunci : Antropometri, Golden Age, Random Forest, SMOTE-NC, Stacking Ensemble, Stunting, XGBoost.
+(xiv + 85 + Lampiran)
+
+Status kesehatan dan kecukupan gizi pada anak usia dini merupakan faktor krusial yang menentukan mutu sumber daya manusia di masa depan, di mana rentang usia 0-59 bulan merupakan periode golden age bagi pertumbuhan otak dan fisik balita. Masalah stunting yang dinilai berdasarkan indikator Tinggi atau Panjang Badan menurut Umur (TB/U) masih menjadi tantangan kesehatan utama di Indonesia. Meskipun pemantauan antropometri dilaksanakan secara berkala di Posyandu dan Puskesmas, pengolahan data masih menghadapi hambatan berupa kerumitan penyesuaian tabel baku Z-score serta ketimpangan distribusi kelas data (class imbalance) di mana kasus stunting berstatus minoritas. Penelitian ini bertujuan membangun model komputasi cerdas klasifikasi multikelas status gizi dan deteksi risiko stunting balita dengan memadukan algoritma tree-based ensemble learning melalui arsitektur Stacking Ensemble yang diperkuat teknik Synthetic Minority Over-sampling Technique for Nominal and Continuous (SMOTE-NC). Dataset yang dianalisis mencakup 1.000 sampel balita usia 0 hingga 59 bulan yang merepresentasikan parameter buku KIA dan sistem pencatatan e-PPGBM sesuai standar Permenkes RI No. 2 Tahun 2020 dan baku WHO 2006, memuat atribut antropometri terkini serta riwayat kelahiran (berat lahir, panjang lahir, dan status ASI eksklusif). Data dipartisi secara berstrata (Stratified Split 80:20) di mana SMOTE-NC dienkapsulasi murni di dalam pipeline validasi silang pada data latih guna mencegah kebocoran informasi (data leakage). Model pembelajar dasar (Base Learners) terdiri atas Random Forest Classifier (bagging) dan XGBoost Classifier (boosting), sedangkan Logistic Regression bertindak sebagai Meta-Learner tingkat kedua. Penyetelan hyperparameter dilakukan via GridSearchCV pada validasi silang 5-fold (Stratified 5-Fold Cross-Validation). Hasil eksperimen menunjukkan bahwa integrasi SMOTE-NC di dalam arsitektur Stacking Ensemble berhasil memitigasi akurasi semu (accuracy paradox), menghasilkan peningkatan Macro Recall dan Macro F1-Score yang signifikan pada kategori minoritas stunting (stunted dan severely stunted) dibandingkan baseline tanpa SMOTE. Analisis Permutation Feature Importance membuktikan bahwa tinggi badan terkini, berat lahir, dan usia balita merupakan variabel prediktor dengan daya kontribusi terbesar. Sistem ini terbukti andal sebagai alat bantu pendukung keputusan bagi kader Posyandu untuk skrining awal stunting balita secara objektif, cepat, dan presisi.
+
+Daftar Pustaka (2001 - 2026)
+
+================================================================================
+
+ABSTRACT
+
+Zikri Zildan. 10121001
+NUTRITIONAL STATUS CLASSIFICATION AND EARLY STUNTING RISK DETECTION IN UNDER-FIVE CHILDREN USING STACKING ENSEMBLE (RANDOM FOREST AND XGBOOST) WITH SMOTE-NC HANDLING
+Undergraduate Thesis. Department of Information Systems, Faculty of Computer Science and Information Technology, Universitas Gunadarma, 2026.
+Keywords : Child Anthropometry, Golden Age, Random Forest, SMOTE-NC, Stacking Ensemble, Stunting, XGBoost.
+(xiv + 85 + Appendices)
+
+Early childhood nutritional status and healthcare adequacy are critical determinants of future human resource quality, with the under-five period (0-59 months) representing the golden age for cognitive and physical growth. Malnutrition, specifically stunting assessed via Height/Length-for-Age (H/A) indicators, remains a prominent public health challenge in Indonesia. Although regular anthropometric monitoring is conducted across Posyandu and Puskesmas facilities, data processing faces bottlenecks including Z-score lookup complexity and acute class distribution imbalance where stunted instances form a distinct minority. This research develops an intelligent computational multi-class classification model for nutritional status and early stunting risk detection by combining tree-based ensemble learning algorithms within a Stacking Ensemble architecture bolstered by the Synthetic Minority Over-sampling Technique for Nominal and Continuous (SMOTE-NC). The dataset encompasses 1,000 under-five children records (aged 0-59 months) replicating biological growth parameters from maternal-child health (KIA) handbooks and e-PPGBM registries under Ministry of Health Regulation No. 2/2020 and WHO 2006 standards, incorporating current anthropometry and perinatal birth history (birth weight, birth length, and exclusive breastfeeding status). A Stratified 80:20 Train-Test Split was enforced, with SMOTE-NC encapsulated strictly inside the training cross-validation pipeline to eliminate data leakage. The primary base learners comprise Random Forest Classifier (bagging) and XGBoost Classifier (boosting), aggregated by a second-level Logistic Regression meta-learner. Hyperparameter tuning was conducted via GridSearchCV over Stratified 5-Fold Cross-Validation. Empirical results demonstrate that integrating SMOTE-NC within the Stacking Ensemble framework successfully resolves the accuracy paradox, achieving substantial enhancements in Macro Recall and Macro F1-Score across minority stunting categories (stunted and severely stunted) compared to unhandled baselines. Permutation Feature Importance confirms that current height, birth weight, and chronological age provide the highest predictive contribution. The system proves robust as an objective, rapid decision-support instrument for community healthcare workers in precision stunting screening.
+
+Bibliography (2001 - 2026)
+
+================================================================================
+
+KATA PENGANTAR
+
+Puji dan syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat, taufik, dan hidayah-Nya, sehingga penulis dapat menyelesaikan penulisan skripsi ini dengan judul "Klasifikasi Status Gizi dan Deteksi Risiko Stunting pada Balita Menggunakan Stacking Ensemble (Random Forest dan XGBoost) dengan Penanganan SMOTE-NC" tepat pada waktunya.
+
+Penulisan skripsi ini disusun guna melengkapi salah satu syarat kelulusan dalam mencapai gelar Sarjana Komputer (S.Kom.) pada Jurusan Sistem Informasi, Fakultas Ilmu Komputer dan Teknologi Informasi, Universitas Gunadarma.
+
+Dalam proses penyusunan skripsi ini, penulis menyadari sepenuhnya bahwa kelancaran dan keberhasilan penelitian ini tidak terlepas dari bimbingan, dorongan, masukan, dan bantuan tulus dari berbagai pihak. Oleh karena itu, dengan kerendahan hati penulis menyampaikan ucapan terima kasih dan penghargaan setinggi-tingginya kepada:
+
+1. Prof. Dr. E. S. Margianti, SE., MM., selaku Rektor Universitas Gunadarma.
+2. Prof. Dr. Rer. Nat. Achmad Benny Mutiara, SSi., SKom., selaku Dekan Fakultas Ilmu Komputer dan Teknologi Informasi Universitas Gunadarma.
+3. Dr. Setia Wirawan, SKom., MMSI., selaku Ketua Jurusan Sistem Informasi Universitas Gunadarma.
+4. Dr. Edi Sukirman, SSi., MM., selaku Kepala Bagian Sidang Ujian Skripsi Universitas Gunadarma.
+5. Dr. Kemal Ade Sekarwati, SKom., MMSI., selaku Dosen Pembimbing Skripsi yang telah melimpahkan bimbingan keilmuan, ketelitian, kesabaran, serta arahan metodologis yang sangat berharga selama penyusunan naskah ini.
+6. Bapak dan Ibu Dosen serta Staf Sekretariat Jurusan Sistem Informasi Universitas Gunadarma yang telah memberikan bekal ilmu pengetahuan yang berharga selama masa perkuliahan.
+7. Rekan-rekan mahasiswa seperjuangan Jurusan Sistem Informasi angkatan 2022, atas kerja sama, semangat, diskusi ilmiah, serta kebersamaan selama masa studi.
+8. Orang tua, ayahanda dan ibunda tercinta, serta segenap keluarga besar, yang tiada henti memanjatkan doa tulus, memberikan cinta kasih, pengorbanan, dan dukungan moril maupun materiil yang tak terhingga.
+
+Penulis menyadari bahwa tulisan ini masih memiliki keterbatasan. Oleh sebab itu, kritik dan saran yang konstruktif dari pembaca sangat diharapkan demi penyempurnaan karya ilmiah ini. Akhir kata, semoga skripsi ini dapat memberikan manfaat nyata bagi pengembangan ilmu pengetahuan dan aplikasi kesehatan masyarakat.
+
+Depok, 15 November 2026
+
+Penulis,
+
+( Zikri Zildan )
+
+================================================================================
+
+DAFTAR ISI
+
+HALAMAN JUDUL ........................................................... i
+LEMBAR PERNYATAAN ORIGINALITAS DAN PUBLIKASI ........................... ii
+LEMBAR PENGESAHAN ...................................................... iii
+ABSTRAK ................................................................ iv
+ABSTRACT ............................................................... v
+KATA PENGANTAR ......................................................... vi
+DAFTAR ISI ............................................................. viii
+DAFTAR TABEL ........................................................... x
+DAFTAR GAMBAR .......................................................... xi
+DAFTAR LAMPIRAN ........................................................ xii
+
+1. PENDAHULUAN ......................................................... 1
+   1.1 Latar Belakang .................................................. 1
+   1.2 Rumusan Masalah ................................................. 4
+   1.3 Batasan Masalah ................................................. 5
+   1.4 Tujuan Penelitian ............................................... 6
+   1.5 Metode Penelitian ............................................... 7
+   1.6 Sistematika Penulisan ........................................... 8
+
+2. TINJAUAN PUSTAKA .................................................... 10
+   2.1 Konsep Gizi Balita dan Periode Golden Age ....................... 10
+   2.2 Standar Antropometri Anak dan Klasifikasi Status Gizi ........... 12
+   2.3 Penanganan Ketidakseimbangan Kelas Data dengan SMOTE-NC ......... 16
+   2.4 Konsep Ensemble Learning ........................................ 19
+       2.4.1 Random Forest (Bagging) ................................... 20
+       2.4.2 Extreme Gradient Boosting / XGBoost (Boosting) ............ 22
+       2.4.3 Arsitektur Stacking Ensemble Learning ..................... 25
+   2.5 Validasi Silang, Evaluasi Metrik, dan Permutation Feature Importance 28
+   2.6 Telaah Penelitian Terdahulu ..................................... 32
+
+3. METODE PENELITIAN ................................................... 36
+   3.1 Kerangka Kerja Penelitian ....................................... 36
+   3.2 Sumber, Karakteristik, dan Keterbatasan Asal Data ............... 39
+   3.3 Pembagian Partisi Data (Stratified Data Splitting) .............. 43
+   3.4 Prapemrosesan Data dan Penempatan SMOTE-NC di dalam Pipeline .... 45
+   3.5 Perancangan Arsitektur Model dan Ruang Pencarian Hyperparameter . 49
+   3.6 Skenario Pengujian, Evaluasi Metrik, dan Permutation Feature Importance 53
+   3.7 Keterbatasan Metodologis Penelitian ............................. 57
+
+DAFTAR PUSTAKA ......................................................... 59
+LAMPIRAN ............................................................... L-1
+
+================================================================================
+
+DAFTAR TABEL
+
+Tabel 3.1. Variabel Prediktor Masukan dan Target Klasifikasi ........... 41
+Tabel 3.2. Distribusi Frekuensi Sampel Kelas Target Sebelum Partisi .... 42
+Tabel 3.3. Ruang Pencarian Hyperparameter GridSearchCV ................. 51
+
+================================================================================
+
+DAFTAR GAMBAR
+
+Gambar 3.1. Diagram Alir Kerangka Kerja Penelitian Skripsi ............. 38
+
+================================================================================
+
+DAFTAR LAMPIRAN
+
+Lampiran 1. Source Code Pipeline Machine Learning & Stacking Ensemble .. L-1
+Lampiran 2. Sampel Dataset 1.000 Balita ................................. L-6
+Lampiran 3. Hasil Pengujian Hyperparameter dan Confusion Matrix Model ... L-10
+
+================================================================================
+

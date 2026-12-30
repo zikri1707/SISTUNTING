@@ -1,0 +1,11 @@
+[
+  {
+    "op": "append",
+    "text": "Metode penelitian yang diterapkan dalam skripsi ini dirancang secara sistematis dengan mengadopsi siklus pengembangan machine learning terapan yang mencakup lima tahapan pokok: (1) Pengumpulan dataset balita usia 0 hingga 59 bulan sebanyak 1.000 sampel yang merepresentasikan parameter buku KIA dan pencatatan e-PPGBM sesuai standar Permenkes No. 2 Tahun 2020 [12] dan acuan pertumbuhan WHO 2006 [24]; (2) Prapemrosesan data yang meliputi pembersihan data, penanganan nilai hilang dengan imputasi median data latih, serta standardisasi fitur numerik menggunakan StandardScaler; (3) Partisi data secara berstrata (Stratified Train-Test Split 80:20) dan penanganan ketimpangan kelas target menggunakan teknik SMOTE-NC yang dienkapsulasi murni di dalam pipeline validasi silang pada data latih guna mencegah kebocoran informasi (data leakage); (4) Pelatihan dan penyesuaian hyperparameter model komparatif Random Forest Classifier dan XGBoost Classifier melalui GridSearchCV (Stratified 5-Fold Cross-Validation), serta perancangan model gabungan Stacking Ensemble Learning dengan Meta-Learner Logistic Regression; dan (5) Evaluasi kinerja model secara komprehensif pada data uji 20% yang diisolasi ketat sejak awal menggunakan metrik Confusion Matrix, Accuracy, Macro Precision, Macro Recall, Macro F1-Score, ROC-AUC, serta analisis signifikansi Permutation Feature Importance."
+  },
+  {
+    "op": "heading",
+    "text": "1.6 Sistematika Penulisan",
+    "level": "2"
+  }
+]

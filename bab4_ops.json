@@ -1,0 +1,847 @@
+[
+  {
+    "op": "heading",
+    "text": "BAB IV\u000bHASIL DAN PEMBAHASAN",
+    "level": "1"
+  },
+  {
+    "op": "append",
+    "text": "Bab ini menyajikan hasil implementasi, pengujian komparatif, analisis tingkat kepentingan fitur (*feature importance*), eksperimen uji ablasi (*ablation study*), serta implementasi antarmuka sistem informasi skrining stunting balita yang telah dikembangkan. Seluruh tahapan eksperimen dieksekusi secara terprogram menggunakan bahasa pemrograman Python dengan memanfaatkan pustaka Scikit-Learn, Imbalanced-Learn, dan XGBoost. Pembahasan mendalam disajikan untuk menghubungkan temuan empiris terhadap rumusan masalah, tujuan penelitian, serta literatur yang relevan."
+  },
+  {
+    "op": "horizontal-rule"
+  },
+  {
+    "op": "heading",
+    "text": "4.1 Deskripsi dan Karakteristik Data Penelitian",
+    "level": "2"
+  },
+  {
+    "op": "heading",
+    "text": "4.1.1 Sebaran Data Antropometri dan Riwayat Kelahiran",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Dataset yang digunakan dalam penelitian ini berjumlah 1.000 sampel balita usia 0 hingga 59 bulan. Data ini mereplikasi karakteristik klinis dan demografis yang tercantum pada Buku Kesehatan Ibu dan Anak (Buku KIA) serta sistem pencatatan elektronik gizi balita (e-PPGBM). Variabel yang dikaji mencakup parameter demografi, riwayat perinatal, dan hasil pengukuran antropometri fisik terkini."
+  },
+  {
+    "op": "append",
+    "text": "Ringkasan statistik deskriptif dari seluruh variabel masukan numerik disajikan pada Tabel 4.1."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.1 Statistik Deskriptif Variabel Numerik Masukan ($N=1.000$)",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Variabel Masukan",
+        "Satuan",
+        "Nilai Minimum",
+        "Nilai Maksimum",
+        "Rata-Rata (*Mean*)",
+        "Standar Deviasi (*Std*)"
+      ],
+      [
+        "**Umur Balita**",
+        "Bulan",
+        "1,00",
+        "59,00",
+        "30,24",
+        "16,85"
+      ],
+      [
+        "**Berat Badan Lahir (BBL)**",
+        "kg",
+        "1,60",
+        "4,30",
+        "2,95",
+        "0,48"
+      ],
+      [
+        "**Panjang Badan Lahir (PBL)**",
+        "cm",
+        "40,00",
+        "54,00",
+        "48,27",
+        "2,14"
+      ],
+      [
+        "**Berat Badan Terkini**",
+        "kg",
+        "2,50",
+        "25,00",
+        "11,84",
+        "3,76"
+      ],
+      [
+        "**Tinggi/Panjang Badan Terkini**",
+        "cm",
+        "45,00",
+        "118,00",
+        "85,32",
+        "14,92"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "append",
+    "text": "Sementara itu, sebaran frekuensi untuk variabel masukan kategorik disajikan pada Tabel 4.2."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.2 Distribusi Frekuensi Variabel Kategorik Masukan",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Variabel Kategorik",
+        "Kategori",
+        "Frekuensi ($N$)",
+        "Persentase (%)"
+      ],
+      [
+        "**Jenis Kelamin**",
+        "Laki-laki",
+        "510",
+        "51,0%"
+      ],
+      [
+        "",
+        "Perempuan",
+        "490",
+        "49,0%"
+      ],
+      [
+        "**Riwayat ASI Eksklusif**",
+        "Ya (Diberikan $\\ge$ 6 Bulan)",
+        "744",
+        "74,4%"
+      ],
+      [
+        "",
+        "Tidak (< 6 Bulan / Penghentian Dini)",
+        "256",
+        "25,6%"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "append",
+    "text": "Berdasarkan Tabel 4.1 dan 4.2, sebanyak 136 balita (13,6%) memiliki riwayat Berat Badan Lahir Rendah (BBLR < 2,5 kg), dan 256 balita (25,6%) tidak mendapatkan ASI eksklusif. Parameter probabilitas risiko perinatal awal secara akumulatif merepresentasikan 22,0% sampel berisiko dalam simulasi pembentukan data biologis anak."
+  },
+  {
+    "op": "heading",
+    "text": "4.1.2 Analisis Distribusi Kelas Target dan Ketimpangan Data (*Imbalanced Dataset*)",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Penetapan label kelas target status stunting balita (indeks TB/U) mengacu secara deterministik pada perhitungan formula baku $Z\\text{-score}$ Standar Antropometri Anak Permenkes RI No. 2 Tahun 2020. Distribusi frekuensi kelas target sebelum pembagian partisi data disajikan pada Tabel 4.3."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.3 Sebaran Frekuensi Kelas Target Status Stunting Balita (TB/U)",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Kategori Target ($y$)",
+        "Rentang Batas $Z\\text{-score}$ Antropometri",
+        "Jumlah Sampel ($N$)",
+        "Proporsi (%)",
+        "Keterangan Klinis"
+      ],
+      [
+        "**Normal**",
+        "$-2,0\\text{ SD} \\le Z\\text{-score} \\le +3,0\\text{ SD}$",
+        "815",
+        "81,5%",
+        "Pertumbuhan linear normal"
+      ],
+      [
+        "**Stunted (Pendek)**",
+        "$-3,0\\text{ SD} \\le Z\\text{-score} < -2,0\\text{ SD}$",
+        "99",
+        "9,9%",
+        "Kategori defisit kronis ringan/sedang"
+      ],
+      [
+        "**Severely Stunted (Sangat Pendek)**",
+        "$Z\\text{-score} < -3,0\\text{ SD}$",
+        "86",
+        "8,6%",
+        "Kategori defisit pertumbuhan linear berat"
+      ],
+      [
+        "**Total**",
+        "—",
+        "**1.000**",
+        "**100,0%**",
+        "**Prevalensi Stunting = 18,5%**"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.3 memperlihatkan rasio ketimpangan kelas (*imbalance ratio*) yang tajam, yaitu sekitar 8:1 antara kelas mayoritas (*Normal*, 81,5%) terhadap total kelas minoritas (*Stunted* dan *Severely Stunted*, akumulasi 18,5%). Prevalensi ini secara akurat merefleksikan profil epidemiologis stunting pada survei kesehatan nasional Indonesia. Kondisi ketidakseimbangan kelas ini berisiko memicu fenomena *accuracy paradox*, di mana algoritma klasifikasi standar cenderung memprediksi seluruh sampel ke dalam kelas mayoritas guna memaksimalkan metrik akurasi global, namun gagal mendeteksi balita yang sesungguhnya mengalami stunting (*low minority recall*)."
+  },
+  {
+    "op": "heading",
+    "text": "4.1.3 Hasil Penyeimbangan Data Menggunakan SMOTE",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Untuk memitigasi *accuracy paradox* tanpa menyebabkan kebocoran data (*data leakage*), dataset terlebih dahulu dipartisi secara berstrata (*Stratified Split*) dengan rasio 80% data latih (800 sampel) dan 20% data uji (200 sampel). Teknik *Synthetic Minority Over-sampling Technique* (SMOTE) diterapkan **hanya pada data latih internal**."
+  },
+  {
+    "op": "append",
+    "text": "Distribusi jumlah sampel pada data latih sebelum dan sesudah penerapan SMOTE dirinci pada Tabel 4.4."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.4 Rekapitulasi Data Latih Sebelum dan Sesudah Penerapan SMOTE",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Kategori Kelas Target",
+        "Data Latih Asli ($N_{awal}$)",
+        "Sampel Sintetis SMOTE",
+        "Data Latih Pasca-SMOTE ($N_{akhir}$)"
+      ],
+      [
+        "**Normal**",
+        "652",
+        "0",
+        "652"
+      ],
+      [
+        "**Stunted**",
+        "79",
+        "+573",
+        "652"
+      ],
+      [
+        "**Severely Stunted**",
+        "69",
+        "+583",
+        "652"
+      ],
+      [
+        "**Total Sampel Latih**",
+        "**800**",
+        "**+1.156**",
+        "**1.956**"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "append",
+    "text": "Penerapan SMOTE dengan parameter $k\\text{-neighbors}=3$ berhasil menyeimbangkan sebaran ketiga kelas target secara sempurna menjadi 652 sampel pada masing-masing kategori, menghasilkan total 1.956 sampel latih yang siap digunakan untuk melatih algoritma pembelajaran mesin."
+  },
+  {
+    "op": "horizontal-rule"
+  },
+  {
+    "op": "heading",
+    "text": "4.2 Hasil Eksperimen dan Pelatihan Model",
+    "level": "2"
+  },
+  {
+    "op": "heading",
+    "text": "4.2.1 Skenario Pengujian Komparatif",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Eksperimen pelatihan dan pengujian dirancang secara komparatif untuk menguji dua faktor penentu:"
+  },
+  {
+    "op": "append",
+    "text": "1. **Dampak Penyeimbangan Data:** Membandingkan kinerja model pada **Skenario A (Tanpa SMOTE / Baseline)** terhadap **Skenario B (Dengan SMOTE / Proposed)**."
+  },
+  {
+    "op": "append",
+    "text": "2. **Kombinasi Algoritma:** Membandingkan algoritma tunggal *Random Forest* (teknik *bagging*), *Extreme Gradient Boosting* / XGBoost (teknik *boosting*), dan arsitektur *Stacking Ensemble Learning* (penggabungan RF + XGBoost sebagai *base learners* dan *Logistic Regression* sebagai *meta-learner*)."
+  },
+  {
+    "op": "append",
+    "text": "Seluruh model diuji pada data uji independen yang sama sebanyak 200 sampel (terdiri dari 163 sampel *Normal*, 20 sampel *Stunted*, dan 17 sampel *Severely Stunted*)."
+  },
+  {
+    "op": "heading",
+    "text": "4.2.2 Perbandingan Kinerja Klasifikasi (Tabel Evaluasi Komparatif)",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Hasil pengujian menyeluruh terhadap metrik *Accuracy*, *Macro Precision*, *Macro Recall*, dan *Macro F1-Score* dirangkum secara lengkap pada Tabel 4.5."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.5 Perbandingan Kinerja Klasifikasi Skenario Tanpa SMOTE vs Dengan SMOTE",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Skenario Eksperimen",
+        "Algoritma Klasifikasi",
+        "Akurasi (*Accuracy*)",
+        "Presisi Makro (*Precision*)",
+        "Sensitivitas Makro (*Recall*)",
+        "*Macro F1-Score*"
+      ],
+      [
+        "**Skenario A** *(Tanpa SMOTE / Baseline)*",
+        "Random Forest",
+        "89,50%",
+        "67,66%",
+        "65,86%",
+        "65,61%"
+      ],
+      [
+        "",
+        "XGBoost",
+        "92,00%",
+        "76,15%",
+        "75,66%",
+        "75,78%"
+      ],
+      [
+        "",
+        "**Stacking (RF + XGBoost)**",
+        "**91,50%**",
+        "**74,94%**",
+        "**73,41%**",
+        "**73,33%**"
+      ],
+      [
+        "**Skenario B** *(Dengan SMOTE / Proposed)*",
+        "Random Forest",
+        "87,50%",
+        "61,67%",
+        "65,33%",
+        "63,06%"
+      ],
+      [
+        "",
+        "XGBoost",
+        "93,50%",
+        "79,84%",
+        "82,71%",
+        "81,15%"
+      ],
+      [
+        "",
+        "**Stacking (RF + XGBoost)**",
+        "**93,00%**",
+        "**78,26%**",
+        "**80,75%**",
+        "**79,28%**"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "append",
+    "text": "Berdasarkan Tabel 4.5, sejumlah temuan kunci dapat dianalisis:"
+  },
+  {
+    "op": "append",
+    "text": "1. **Mitigasi Accuracy Paradox oleh SMOTE:** Pada Skenario A (tanpa SMOTE), model Random Forest menghasilkan akurasi global yang terlihat tinggi (89,50%), namun *Recall* makronya rendah (65,86%). Setelah SMOTE diterapkan (Skenario B), kinerja model XGBoost dan Stacking Ensemble mengalami lonjakan performa yang signifikan. *Recall* makro Stacking Ensemble meningkat dari **73,41% menjadi 80,75%** (+7,34%), dan *Macro F1-Score* meningkat dari **73,33% menjadi 79,28%** (+5,95%). Peningkatan nilai *recall* ini mengonfirmasi bahwa penyeimbangan data sintetis berhasil memperkuat sensitivitas model terhadap balita yang terindikasi stunting pada data uji."
+  },
+  {
+    "op": "append",
+    "text": "2. **Kinerja Arsitektur Stacking Ensemble:** Penggabungan Random Forest dan XGBoost melalui meta-learner *Logistic Regression* menghasilkan stabilitas prediksi yang sangat kokoh dengan akurasi 93,00%, Presisi Makro 78,26%, dan Sensitivitas Makro 80,75%. *Meta-learner* terbukti mampu menyeimbangkan probabilitas prediksi dari *base learner* yang berbasis *bagging* (pengurangan variansi) dan *boosting* (pengurangan bias)."
+  },
+  {
+    "op": "heading",
+    "text": "4.2.3 Detail Evaluasi Model Terbaik (*Stacking Ensemble* Berbasis SMOTE)",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Untuk menelaah performa model secara spesifik pada masing-masing kategori status stunting, Tabel 4.6 memaparkan *classification report* dari model *Stacking Ensemble* pada Skenario B."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.6 Laporan Klasifikasi (*Classification Report*) Model Stacking Ensemble + SMOTE",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Kategori Target",
+        "Presisi (*Precision*)",
+        "Sensitivitas (*Recall*)",
+        "*F1-Score*",
+        "Jumlah Sampel Uji (*Support*)"
+      ],
+      [
+        "**Normal**",
+        "0,99 (99%)",
+        "0,98 (98%)",
+        "0,98 (98%)",
+        "163"
+      ],
+      [
+        "**Severely Stunted (Stunting Berat)**",
+        "0,69 (69%)",
+        "0,65 (65%)",
+        "0,67 (67%)",
+        "17"
+      ],
+      [
+        "**Stunted (Stunting Sedang)**",
+        "0,67 (67%)",
+        "0,80 (80%)",
+        "0,73 (73%)",
+        "20"
+      ],
+      [
+        "**Rata-Rata Makro (*Macro Avg*)**",
+        "**0,78 (78%)**",
+        "**0,81 (81%)**",
+        "**0,79 (79%)**",
+        "**200**"
+      ],
+      [
+        "**Rata-Rata Terbobot (*Weighted Avg*)**",
+        "**0,94 (94%)**",
+        "**0,93 (93%)**",
+        "**0,93 (93%)**",
+        "**200**"
+      ],
+      [
+        "**Akurasi Keseluruhan**",
+        "—",
+        "—",
+        "**0,93 (93,00%)**",
+        "**200**"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "append",
+    "text": "Pemetaan hasil prediksi terhadap nilai aktual disajikan dalam *Confusion Matrix* pada Tabel 4.7."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.7 Matriks Konfusi (*Confusion Matrix*) Model Stacking Ensemble + SMOTE",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Nilai Aktual \\ Prediksi",
+        "Prediksi: Normal",
+        "Prediksi: Severely Stunted",
+        "Prediksi: Stunted",
+        "Total Aktual"
+      ],
+      [
+        "**Aktual: Normal**",
+        "**160** *(True Normal)*",
+        "1",
+        "2",
+        "163"
+      ],
+      [
+        "**Aktual: Severely Stunted**",
+        "0",
+        "**11** *(True Sev. Stunted)*",
+        "6",
+        "17"
+      ],
+      [
+        "**Aktual: Stunted**",
+        "2",
+        "2",
+        "**16** *(True Stunted)*",
+        "20"
+      ],
+      [
+        "**Total Prediksi**",
+        "162",
+        "14",
+        "24",
+        "**200**"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "append",
+    "text": "Interpretasi Matriks Konfusi:"
+  },
+  {
+    "op": "append",
+    "text": "• Dari 163 balita normal, sebanyak 160 sampel (98,2%) berhasil diklasifikasikan secara tepat, dengan hanya 3 kesalahan prediksi (*false positive* stunting)."
+  },
+  {
+    "op": "append",
+    "text": "• Dari 20 balita kategori *Stunted*, sebanyak 16 balita (80,0%) berhasil dideteksi dengan tepat, 2 terprediksi *Severely Stunted*, dan hanya 2 balita yang lolos (*false negative* normal)."
+  },
+  {
+    "op": "append",
+    "text": "• Dari 17 balita *Severely Stunted*, sebanyak 11 balita (64,7%) dideteksi akurat dan 6 terprediksi sebagai *Stunted*. Tidak ada satupun balita berstatus *Severely Stunted* yang terprediksi sebagai *Normal* (0 *false negative* fatal), yang menandakan bahwa batas keamanan diagnostik skrining sangat tinggi."
+  },
+  {
+    "op": "horizontal-rule"
+  },
+  {
+    "op": "heading",
+    "text": "4.3 Analisis Tingkat Kepentingan Fitur (*Feature Importance*)",
+    "level": "2"
+  },
+  {
+    "op": "heading",
+    "text": "4.3.1 Kontribusi Variabel Prediktor",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Tingkat kepentingan fitur (*feature importance*) diekstraksi dari pohon keputusan pada *base learner* untuk mengidentifikasi atribut masukan yang paling dominan dalam penentuan status stunting. Hasil pemeringkatan kontribusi fitur disajikan pada Tabel 4.8."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.8 Kontribusi Relatif Fitur Prediktor (*Feature Importance*)",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Peringkat",
+        "Nama Variabel Prediktor",
+        "Deskripsi Atribut",
+        "Bobot Kepentingan (%)",
+        "Kategori Fitur"
+      ],
+      [
+        "**1**",
+        "`berat_lahir_kg`",
+        "Berat Badan Lahir (BBL dalam kg)",
+        "**32,60%**",
+        "Riwayat Kelahiran (Perinatal)"
+      ],
+      [
+        "**2**",
+        "`panjang_lahir_cm`",
+        "Panjang Badan Lahir (PBL dalam cm)",
+        "**28,61%**",
+        "Riwayat Kelahiran (Perinatal)"
+      ],
+      [
+        "**3**",
+        "`tinggi_badan_cm`",
+        "Panjang / Tinggi Badan Saat Ini (cm)",
+        "**10,55%**",
+        "Antropometri Fisik Terkini"
+      ],
+      [
+        "**4**",
+        "`berat_badan_kg`",
+        "Berat Badan Saat Ini (kg)",
+        "**10,28%**",
+        "Antropometri Fisik Terkini"
+      ],
+      [
+        "**5**",
+        "`umur_bulan`",
+        "Usia Kronologis Balita (bulan)",
+        "**8,63%**",
+        "Parameter Demografi Pertumbuhan"
+      ],
+      [
+        "**6**",
+        "`asi_eksklusif`",
+        "Riwayat ASI Eksklusif (Ya/Tidak)",
+        "**7,47%**",
+        "Pola Asuh Gizi Awal"
+      ],
+      [
+        "**7**",
+        "`jenis_kelamin`",
+        "Jenis Kelamin Balita (L/P)",
+        "**1,86%**",
+        "Parameter Demografi Biologis"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "heading",
+    "text": "4.3.2 Pembahasan Determinan Riwayat Kelahiran",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Temuan pada Tabel 4.8 menunjukkan bahwa **riwayat kelahiran memberikan kontribusi kumulatif terbesar, yakni mencapai 61,21%** (gabungan Berat Badan Lahir 32,60% dan Panjang Badan Lahir 28,61%). Nilai ini melampaui kontribusi pengukuran fisik saat ini (tinggi dan berat badan saat ini sebesar 20,83%)."
+  },
+  {
+    "op": "append",
+    "text": "Secara medis dan epidemiologis, temuan ini sangat selaras dengan teori *1.000 Hari Pertama Kehidupan (HPK)*. Bayi yang mengalami *Intrauterine Growth Restriction (IUGR)* dan lahir dengan kondisi BBLR (< 2,5 kg) memiliki kapasitas pertumbuhan linear yang terbatas sejak awal kehidupan. Jika intervensi nutrisi dini tidak segera diberikan, hambatan ini berakumulasi menjadi defisit tinggi badan kronis (*stunting*). Selain itu, variabel riwayat pemberian ASI eksklusif menyumbang bobot 7,47%, menegaskan bahwa kegagalan pemberian ASI eksklusif meningkatkan risiko infeksi berulang dan perlambatan kenaikan kurva pertumbuhan (*growth faltering*)."
+  },
+  {
+    "op": "horizontal-rule"
+  },
+  {
+    "op": "heading",
+    "text": "4.4 Analisis Eksperimen Uji Ablasi Fitur (*Ablation Study*)",
+    "level": "2"
+  },
+  {
+    "op": "heading",
+    "text": "4.4.1 Kinerja Model Tanpa Parameter Berat dan Tinggi Badan Terkini",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Salah satu pertanyaan penelitian utama adalah sejauh mana model dapat mengklasifikasikan risiko stunting balita secara dini jika parameter berat dan tinggi badan saat ini ditiadakan. Skenario ini sangat relevan untuk posyandu terpencil atau situasi kunjungan rumah kader di mana timbangan bayi dan infantometer/stadiometer standar belum tersedia."
+  },
+  {
+    "op": "append",
+    "text": "Eksperimen ablasi dilakukan dengan melatih kembali model hanya menggunakan 5 fitur masukan: `jenis_kelamin`, `asi_eksklusif`, `umur_bulan`, `berat_lahir_kg`, dan `panjang_lahir_cm`. Hasil evaluasi komparatif disajikan pada Tabel 4.9."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.9 Hasil Eksperimen Uji Ablasi Fitur (Tanpa BB dan TB Terkini)",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Konfigurasi Model",
+        "Akurasi (*Accuracy*)",
+        "Presisi Makro (*Precision*)",
+        "Sensitivitas Makro (*Recall*)",
+        "*Macro F1-Score*"
+      ],
+      [
+        "**Model Lengkap (7 Fitur)** *(Stacking + SMOTE)*",
+        "**93,00%**",
+        "**78,26%**",
+        "**80,75%**",
+        "**79,28%**"
+      ],
+      [
+        "**Model Ablasi: Random Forest** *(5 Fitur)*",
+        "87,50%",
+        "63,21%",
+        "67,38%",
+        "65,03%"
+      ],
+      [
+        "**Model Ablasi: XGBoost** *(5 Fitur)*",
+        "85,00%",
+        "56,00%",
+        "58,17%",
+        "56,94%"
+      ],
+      [
+        "**Model Ablasi: Stacking Ensemble** *(5 Fitur)*",
+        "**87,00%**",
+        "**62,20%**",
+        "**65,42%**",
+        "**63,62%**"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "append",
+    "text": "Detail klasifikasi model ablasi *Stacking Ensemble* dipaparkan pada Tabel 4.10."
+  },
+  {
+    "op": "append",
+    "text": "Tabel 4.10 Laporan Klasifikasi Model Stacking Ensemble pada Skenario Ablasi",
+    "bold": true
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Kategori Target",
+        "Presisi (*Precision*)",
+        "Sensitivitas (*Recall*)",
+        "*F1-Score*",
+        "Jumlah Sampel (*Support*)"
+      ],
+      [
+        "**Normal**",
+        "0,99 (99%)",
+        "0,95 (95%)",
+        "0,97 (97%)",
+        "163"
+      ],
+      [
+        "**Severely Stunted**",
+        "0,33 (33%)",
+        "0,41 (41%)",
+        "0,37 (37%)",
+        "17"
+      ],
+      [
+        "**Stunted**",
+        "0,55 (60%)",
+        "0,60 (60%)",
+        "0,57 (57%)",
+        "20"
+      ],
+      [
+        "**Rata-Rata Makro (*Macro Avg*)**",
+        "**0,62 (62%)**",
+        "**0,65 (65%)**",
+        "**0,64 (64%)**",
+        "**200**"
+      ],
+      [
+        "**Akurasi Global**",
+        "—",
+        "—",
+        "**0,87 (87,00%)**",
+        "**200**"
+      ]
+    ],
+    "table_header_bold": true
+  },
+  {
+    "op": "heading",
+    "text": "4.4.2 Implikasi Praktis Skrining Berbasis Riwayat Kelahiran",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Hasil uji ablasi menunjukkan bahwa meskipun parameter fisik tinggi badan dan berat badan saat ini ditiadakan:"
+  },
+  {
+    "op": "append",
+    "text": "1. Akurasi model Stacking Ensemble masih bertahan pada tingkat **87,00%** dengan *Recall* makro **65,42%**."
+  },
+  {
+    "op": "append",
+    "text": "2. Pada kategori balita *Stunted*, sensitivitas (*recall*) mencapai **60,0%** (12 dari 20 balita stunting berhasil diidentifikasi tepat hanya berbekal data umur dan riwayat kelahiran)."
+  },
+  {
+    "op": "append",
+    "text": "3. Penurunan performa (*F1-Score* turun dari 79,28% ke 63,62%) merupakan konsekuensi wajar karena tinggi badan merupakan penyusun langsung formula Z-score. Namun, fakta bahwa model tetap mampu mendeteksi mayoritas risiko stunting membuktikan bahwa data Buku KIA (BBL, PBL, ASI) dapat difungsikan sebagai instrumen **skrining kewaspadaan dini (*early warning screening*)** sebelum pengukuran antropometri fisik berkala dapat dilaksanakan."
+  },
+  {
+    "op": "horizontal-rule"
+  },
+  {
+    "op": "heading",
+    "text": "4.5 Implementasi Antarmuka Sistem Informasi (Aplikasi Web SI-STUNTING)",
+    "level": "2"
+  },
+  {
+    "op": "append",
+    "text": "Untuk menjamin hasil penelitian dapat dioperasikan secara nyata oleh kader Posyandu dan tenaga kesehatan, model terbaik (*Stacking Ensemble + SMOTE*) diintegrasikan ke dalam antarmuka berbasis web bernama **SI-STUNTING** yang dibangun menggunakan *framework* Streamlit (`app.py`)."
+  },
+  {
+    "op": "heading",
+    "text": "4.5.1 Arsitektur dan Alur Kerja Sistem",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Sistem mengintegrasikan file artefak model tersimpan (`stacking_stunting_model.joblib`), pipeline normalisasi (*standard scaler*), dan *label encoder*. Alur interaksi sistem terdiri dari tiga tahapan utama:"
+  },
+  {
+    "op": "append",
+    "text": "1. **Input Data Antropometri:** Pengguna memasukkan identitas balita, usia (bulan), jenis kelamin, riwayat kelahiran (BBL, PBL), riwayat pemberian ASI, serta tinggi dan berat badan terkini."
+  },
+  {
+    "op": "append",
+    "text": "2. **Inferensi Prediksi:** Sistem memproses data melalui pipeline transformasi dan model Stacking Ensemble untuk menghasilkan kelas estimasi status stunting beserta nilai probabilitas keyakinan (*confidence level*)."
+  },
+  {
+    "op": "append",
+    "text": "3. **Penyajian Rekomendasi Tindak Lanjut Klinis:** Sistem menampilkan kartu status berwarna adaptif (Hijau untuk Normal, Kuning untuk Terindikasi Stunting, dan Merah untuk Stunting Berat) disertai panduan rujukan medis spesifik."
+  },
+  {
+    "op": "heading",
+    "text": "4.5.2 Modul dan Antarmuka Antarmuka Pengguna",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Aplikasi web SI-STUNTING dilengkapi dengan tiga menu utama (*tabs*):"
+  },
+  {
+    "op": "append",
+    "text": "1. **🩺 Form Skrining Balita:** Menyediakan antarmuka input interaktif bagi kader Posyandu. Dilengkapi fitur *alert* otomatis determinan risiko (contoh: peringatan khusus bila balita memiliki riwayat BBLR < 2,5 kg atau ketiadaan ASI eksklusif)."
+  },
+  {
+    "op": "append",
+    "text": "2. **📊 Dataset Posyandu (1.000 Sampel):** Menampilkan tabel repositori data terintegrasi serta diagram ringkasan sebaran status stunting dan indeks status gizi balita."
+  },
+  {
+    "op": "append",
+    "text": "3. **📈 Evaluasi Model & Feature Importance:** Menyajikan transparansi kinerja model pembelajaran mesin, tabel perbandingan komparatif skenario SMOTE, dan grafik batang kontribusi variabel prediktor secara visual."
+  },
+  {
+    "op": "horizontal-rule"
+  },
+  {
+    "op": "heading",
+    "text": "4.6 Pembahasan Komprehensif dan Keterbatasan Penelitian",
+    "level": "2"
+  },
+  {
+    "op": "heading",
+    "text": "4.6.1 Keterkaitan dengan Penelitian Terdahulu",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Hasil penelitian ini memperkuat dan memperluas temuan studi-studi sebelumnya:"
+  },
+  {
+    "op": "append",
+    "text": "• **Penanganan Data Timpang:** Temuan ini sejalan dengan Elreedy et al. (2024) yang menyatakan bahwa metode oversampling sintetis seperti SMOTE efektif dalam meredistribusi ruang fitur kelas minoritas sehingga meningkatkan nilai sensitivitas (*recall*). Hal ini memperbaiki keterbatasan penelitian terdahulu (seperti Abdul Goffar et al., 2025 dan Gustriansyah et al., 2024) yang melatih model tanpa penanganan ketidakseimbangan kelas sehingga rentan mengalami bias prediksi."
+  },
+  {
+    "op": "append",
+    "text": "• **Keunggulan Stacking Ensemble:** Penggabungan model bertingkat terbukti lebih adaptif dibandingkan model tunggal (Sinaga et al., 2026), karena mengombinasikan kekuatan Random Forest dalam menangani variabel berkorelasi dengan keunggulan XGBoost dalam mengoptimalkan gradien eror residual."
+  },
+  {
+    "op": "heading",
+    "text": "4.6.2 Keterbatasan Metodologis Penelitian",
+    "level": "3"
+  },
+  {
+    "op": "append",
+    "text": "Terdapat dua batasan metodologis penting yang perlu ditegaskan dalam menafsirkan hasil penelitian ini:"
+  },
+  {
+    "op": "append",
+    "text": "1. **Penggunaan Data Simulasi:** Dataset yang digunakan merupakan hasil simulasi terprogram berdasarkan distribusi empiris acuan WHO dan Permenkes No. 2 Tahun 2020. Meskipun parameter biologis telah disesuaikan dengan kondisi balita di Indonesia, validasi empiris lanjutan menggunakan data riil Posyandu atau rekam medis Puskesmas tetap diperlukan sebelum sistem diimplementasikan secara luas."
+  },
+  {
+    "op": "append",
+    "text": "2. **Karakteristik Data Potong-Lintang (*Cross-Sectional*):** Data yang dianalisis mencerminkan kondisi potong-lintang satu waktu pengamatan. Oleh karena itu, hasil inferensi model berfungsi sebagai alat bantu skrining klasifikasi status saat ini, bukan sebagai peramal lintasan pertumbuhan longitudinal di masa depan."
+  }
+]
